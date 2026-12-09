@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frontier Networks | Mexican Border RP</title>
+<!--
+  Frontier Networks MBRP loading screen v0.1
+  Host this file anywhere that serves HTTPS (GitHub Pages works), then in server.cfg:
+      sv_loadingurl "https://YOUR-HOST/index.html"
+  Edit the CONFIG block in the <script> at the bottom. No build step, one file.
+  Written in old-style JavaScript on purpose: the default (32-bit) GMod branch still
+  renders loading screens with an old WebKit (Awesomium), which breaks on modern JS.
+  Open the file in a normal browser to see a demo (fake download progress).
+-->
+<style>
+  /* Fonts ship next to this page (audit L4): no Google Fonts call while a player is joining. */
+  @font-face { font-family: "Barlow"; font-weight: 400; src: url("fonts/barlow-regular.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Barlow"; font-weight: 500; src: url("fonts/barlow-medium.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Barlow"; font-weight: 600; src: url("fonts/barlow-semibold.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url("fonts/barlowcondensed-semibold.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("fonts/barlowcondensed-semibold.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("fonts/barlowcondensed-bold.ttf") format("truetype"); font-display: swap; }
+</style>
+<style>
+  :root { }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #060607; color: #fff;
+    font-family: "Barlow", "Segoe UI", Tahoma, Arial, sans-serif; }
+
+  /* Background: optional slideshow, dark vignette, faint grid like a survey map */
+  #bg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+  .slide { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-size: cover; background-position: center;
+    opacity: 0; -webkit-transition: opacity 2s ease; transition: opacity 2s ease;
+    -webkit-filter: grayscale(35%) brightness(45%); filter: grayscale(35%) brightness(45%); }
+  .slide.on { opacity: 1; }
+  #grid { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 64px 64px; }
+  #shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background: -webkit-radial-gradient(30% 50%, ellipse cover, rgba(6,6,7,0.2) 0%, rgba(6,6,7,0.92) 75%);
+    background: radial-gradient(ellipse at 30% 50%, rgba(6,6,7,0.2) 0%, rgba(6,6,7,0.92) 75%); }
+  /* Border line: a dashed yellow line across the screen, the "frontera" */
+  #borderline { position: absolute; left: 0; right: 0; top: 63%; height: 2px;
+    background-image: -webkit-linear-gradient(left, #FDCC26 60%, transparent 60%);
+    background-image: linear-gradient(90deg, #FDCC26 60%, transparent 60%);
+    background-size: 28px 2px; opacity: 0.18; }
+
+  /* Top bar */
+  #top { position: absolute; left: 0; right: 0; top: 0; height: 64px; padding: 0 56px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #top .tag { float: left; line-height: 64px; font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600;
+    letter-spacing: 4px; font-size: 14px; color: rgba(255,255,255,0.55); text-transform: uppercase; }
+  #top .tag b { color: #FDCC26; font-weight: 700; }
+  #top .right { float: right; line-height: 64px; font-size: 14px; color: rgba(255,255,255,0.55); letter-spacing: 1px; }
+  #top .right span { color: #fff; font-weight: 600; margin-left: 6px; margin-right: 22px; }
+
+  /* Main block, left aligned */
+  #main { position: absolute; left: 7%; top: 50%; margin-top: -230px; width: 760px; }
+  #logo { width: 190px; height: 117px; display: block; }
+  #title { margin-top: 30px; font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; font-size: 84px;
+    line-height: 0.92; letter-spacing: 2px; text-transform: uppercase; }
+  #title .y { color: #FDCC26; }
+  #subtitle { margin-top: 16px; font-size: 19px; color: rgba(255,255,255,0.7); letter-spacing: 0.5px; }
+  #subtitle .dot { color: #FDCC26; padding: 0 8px; }
+
+  /* Tip card */
+  #tip { margin-top: 44px; width: 560px; border-left: 3px solid #FDCC26; padding: 14px 20px; background: rgba(255,255,255,0.04);
+    min-height: 82px; }
+  #tip .h { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 3px;
+    color: #FDCC26; text-transform: uppercase; }
+  #tip .t { margin-top: 6px; font-size: 17px; line-height: 1.4; color: rgba(255,255,255,0.88);
+    -webkit-transition: opacity .5s; transition: opacity .5s; }
+
+  /* Bottom: progress */
+  #bottom { position: absolute; left: 7%; right: 7%; bottom: 56px; }
+  #status { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 3px;
+    text-transform: uppercase; color: #fff; }
+  #status .pct { float: right; color: #FDCC26; }
+  #file { margin-top: 4px; font-size: 13px; color: rgba(255,255,255,0.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 18px; }
+  #bar { margin-top: 12px; height: 6px; background: rgba(255,255,255,0.1); position: relative; overflow: hidden; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #FDCC26; -webkit-transition: width .4s ease; transition: width .4s ease; }
+  #fill:after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 6px; background: #fff; }
+  #foot { margin-top: 18px; font-size: 13px; color: rgba(255,255,255,0.45); letter-spacing: 0.5px; }
+  #foot b { color: #fff; font-weight: 600; }
+  #foot .r { float: right; }
+
+  /* Right side: big faint monogram cut-off for depth */
+  #ghost { position: absolute; right: -6%; top: 50%; margin-top: -330px; width: 1070px; height: 656px; opacity: 0.045; }
+
+  /* Small screens (GMod at 1366x768 or 1280x720) */
+  @media (max-height: 800px) {
+    #main { margin-top: -200px; }
+    #title { font-size: 64px; }
+    #logo { width: 150px; height: 92px; }
+    #tip { margin-top: 30px; }
+    #bottom { bottom: 36px; }
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="grid"></div>
+<div id="shade"></div>
+<div id="borderline"></div>
+
+<svg id="ghost" viewBox="160 330 930 570" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#FFFFFF">
+    <polygon points="423,347 766,347 728,428 471,428 327,748 178,886"/>
+    <polygon points="478,514 671,514 636,595 441,595"/>
+    <polygon points="533,627 625,627 516,870 425,870"/>
+    <polygon points="680,549 726,449 841,650 928,453 1023,453 846,858"/>
+    <polygon points="972,347 1074,347 1036,428 937,428"/>
+  </g>
+</svg>
+
+<div id="top">
+  <div class="tag"><b>FN</b>&nbsp;&nbsp;Frontier Networks</div>
+  <div class="right">Map<span id="map">...</span>Players<span id="players">...</span>Mode<span id="mode">DarkRP</span></div>
+</div>
+
+<div id="main">
+  <svg id="logo" viewBox="160 330 930 570" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#FFFFFF">
+      <polygon points="423,347 766,347 728,428 471,428 327,748 178,886"/>
+      <polygon points="478,514 671,514 636,595 441,595"/>
+      <polygon points="533,627 625,627 516,870 425,870"/>
+      <polygon points="680,549 726,449 841,650 928,453 1023,453 846,858"/>
+    </g>
+    <polygon fill="#FDCC26" points="972,347 1074,347 1036,428 937,428"/>
+  </svg>
+  <div id="title">Mexican Border<br><span class="y">Roleplay</span></div>
+  <div id="subtitle">Frontier Networks<span class="dot">/</span>Semi-serious RP<span class="dot">/</span>Est. 2026</div>
+  <div id="tip"><div class="h">Field note</div><div class="t" id="tiptext"></div></div>
+</div>
+
+<div id="bottom">
+  <div id="status"><span id="statustext">Connecting</span><span class="pct" id="pct">0%</span></div>
+  <div id="file">&nbsp;</div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="foot"><span id="discord"></span><span class="r" id="files">&nbsp;</span></div>
+</div>
+
+<script>
+/* ============================== CONFIG ============================== */
+var CONFIG = {
+  // GUESS: placeholder Discord invite and website. Replace with the real ones.
+  discord: "discord.gg/frontiernetworks",
+  website: "",
+  // Background screenshots (1920x1080 JPGs, same folder or full URLs). Leave empty for the plain dark grid.
+  backgrounds: [ /* "bg1.jpg", "bg2.jpg", "bg3.jpg" */ ],
+  slideSeconds: 8,
+  tipSeconds: 7,
+  // GUESS: tips written by Claude from the design doc. Edit freely.
+  tips: [
+    "Your money belongs to you, not your character. Levels, licenses and XP stay with each character.",
+    "Every crossing goes through the port. Have your documents ready for CBP, or find another way across.",
+    "Fear RP matters. If a gun is pointed at you and you are outnumbered, act like your life depends on it.",
+    "Time on duty earns faction XP. Type !xp to see how close you are to the next tier.",
+    "Licenses past tier III are earned in roleplay. Ask a senior member of your faction when the next test runs.",
+    "New Life Rule: after you die you forget the events that led to it. Do not return to the scene for 5 minutes.",
+    "Smuggling is a skill. Hidden compartments, forged papers and good timing beat a fast car.",
+    "Staff are here to help. Use @ in chat to reach an admin."
+  ]
+};
+/* ==================================================================== */
+
+var $ = function (id) { return document.getElementById(id); };
+var total = 0, needed = 0, inGame = false;
+
+function setPct(p) {
+  p = Math.max(0, Math.min(100, Math.round(p)));
+  $("fill").style.width = p + "%";
+  $("pct").innerHTML = p + "%";
+}
+function refreshFiles() {
+  if (total > 0) {
+    var done = Math.max(0, total - needed);
+    $("files").innerHTML = done + " / " + total + " files";
+    setPct(done / total * 100);
+  }
+}
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+/* ---- Functions Garry's Mod calls on the loading page ---- */
+function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
+  inGame = true;
+  $("map").innerHTML = esc(mapname || "unknown");
+  $("players").innerHTML = esc(maxplayers ? ("max " + maxplayers) : "...");
+  $("mode").innerHTML = esc(gamemode || "DarkRP");
+}
+function SetFilesTotal(t) { inGame = true; total = t; refreshFiles(); }
+function SetFilesNeeded(n) { inGame = true; needed = n; refreshFiles(); }
+function DownloadingFile(fileName) {
+  inGame = true;
+  var parts = String(fileName).split("/");
+  $("file").innerHTML = esc(parts[parts.length - 1]);
+  $("statustext").innerHTML = "Downloading content";
+}
+function SetStatusChanged(status) {
+  inGame = true;
+  $("statustext").innerHTML = esc(status);
+  if (/Sending client info/i.test(status)) setPct(100);
+  if (/Workshop Complete|Client info sent/i.test(status)) setPct(100);
+}
+
+/* ---- Tips ---- */
+var tipIndex = Math.floor(Math.random() * CONFIG.tips.length);
+function nextTip() {
+  var el = $("tiptext");
+  el.style.opacity = 0;
+  setTimeout(function () {
+    el.innerHTML = esc(CONFIG.tips[tipIndex % CONFIG.tips.length]);
+    tipIndex++;
+    el.style.opacity = 1;
+  }, 450);
+}
+
+/* ---- Background slideshow ---- */
+var slides = [], slideIndex = 0;
+function buildSlides() {
+  for (var i = 0; i < CONFIG.backgrounds.length; i++) {
+    var d = document.createElement("div");
+    d.className = "slide";
+    d.style.backgroundImage = "url('" + CONFIG.backgrounds[i] + "')";
+    $("bg").appendChild(d);
+    slides.push(d);
+  }
+  if (slides.length) slides[0].className = "slide on";
+  if (slides.length > 1) setInterval(function () {
+    slides[slideIndex].className = "slide";
+    slideIndex = (slideIndex + 1) % slides.length;
+    slides[slideIndex].className = "slide on";
+  }, CONFIG.slideSeconds * 1000);
+}
+
+/* ---- Demo mode outside GMod ---- */
+function demo() {
+  if (inGame) return;
+  GameDetails("Frontier Networks | MBRP", "", "gm_usborder", 64, "", "DarkRP", 1, "en");
+  inGame = false;
+  var t = 240, n = 240;
+  var names = ["models/frontier/cbp_officer.mdl", "materials/frontier/hud/badge.vmt", "sound/frontier/radio_click.wav",
+               "maps/gm_usborder.bsp", "materials/frontier/vehicles/bp_tahoe.vtf"];
+  SetFilesTotal(t); inGame = false;
+  var timer = setInterval(function () {
+    n = Math.max(0, n - Math.ceil(Math.random() * 9));
+    needed = n; refreshFiles();
+    $("file").innerHTML = esc(names[Math.floor(Math.random() * names.length)]);
+    $("statustext").innerHTML = n > 0 ? "Downloading content" : "Sending client info...";
+    if (n <= 0) clearInterval(timer);
+  }, 350);
+}
+
+/* ---- Start ---- */
+$("discord").innerHTML = CONFIG.discord ? ("Join the Discord&nbsp;&nbsp;<b>" + esc(CONFIG.discord) + "</b>") : "";
+buildSlides();
+nextTip();
+setInterval(nextTip, CONFIG.tipSeconds * 1000);
+// GMod calls GameDetails right away. If nothing arrives, this is a browser preview.
+var demoParam = /[?&]demo=(\d+)/.exec(location.search);
+if (demoParam) {
+  // ?demo=62 freezes the preview at 62% (used for screenshots)
+  GameDetails("Frontier Networks | MBRP", "", "gm_usborder", 64, "", "DarkRP", 1, "en");
+  total = 240; needed = Math.round(240 * (1 - demoParam[1] / 100)); refreshFiles();
+  $("file").innerHTML = "materials/frontier/vehicles/bp_tahoe.vtf"; $("statustext").innerHTML = "Downloading content";
+} else {
+  setTimeout(demo, 1500);
+}
+</script>
+</body>
+</html>

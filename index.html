@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <title>Frontier Networks | Mexican Border RP</title>
 <!--
-  Frontier Networks MBRP loading screen v0.1
+  Frontier Networks MBRP loading screen v0.2
   Host this file anywhere that serves HTTPS (GitHub Pages works), then in server.cfg:
       sv_loadingurl "https://YOUR-HOST/index.html"
   Edit the CONFIG block in the <script> at the bottom. No build step, one file.
+  The loading notes are the FIELD NOTES list just above CONFIG.
   Written in old-style JavaScript on purpose: the default (32-bit) GMod branch still
   renders loading screens with an old WebKit (Awesomium), which breaks on modern JS.
   Open the file in a normal browser to see a demo (fake download progress).
@@ -142,6 +143,156 @@
 </div>
 
 <script>
+/* ============================ FIELD NOTES ============================
+   Every loading screen note lives in this one list. One line per note.
+   To add, change or remove a note, edit this list and nothing else.
+   - Keep a note under about 150 characters so it fits the card.
+   - Only write what is true on the server today. Avoid numbers and gun
+     names that get tuned often.
+   - Order here does not matter: the page shuffles them and shows every
+     note once before any note repeats, remembered between joins.
+   ==================================================================== */
+var FIELD_NOTES = [
+  // Getting around
+  "F4 opens jobs, progress, the store and your characters. Locked jobs say what they need.",
+  "F1 has the commands, the laws and the rules in one window.",
+  "Hold C for quick actions. Your job's own actions sit at the top.",
+  "The next-step card says what to do now. The waypoint shows where.",
+  "Lost? Follow the waypoint. It always points at your next step.",
+  "The next-step card can be switched off in the hold C menu once you know the job.",
+  "Tab shows who is online and what they do.",
+  "!settings covers the crosshair, HUD, keys, chat and performance.",
+  "Third person is in the hold C menu under View. The choice is saved on your PC.",
+  "Tab cycles chat channels while you type: local, whisper, yell, OOC, action, group and advert.",
+  "// is out of character. Everything else you type is your character speaking.",
+  "/me describes what your character does. Use it when the game can't show it.",
+  "/w whispers to people right next to you. /y carries further than talking.",
+  "/911 calls the police. Say what is happening and where.",
+  "!tutorial replays the introduction.",
+
+  // Weapons
+  "H holsters your weapon. Press H again to draw the last one.",
+  "B lowers or raises your weapon. Both keys can be rebound in Settings.",
+  "A lowered gun comes up when you click or aim. That first click never fires.",
+  "Raising a weapon takes a moment. Decide before you need it.",
+  "Walking around with a raised weapon gets you noticed. Lower it or holster it.",
+  "/hu puts your hands up. It is quicker than explaining.",
+
+  // Characters and money
+  "Your money belongs to you, not your character. Levels, licenses and XP stay with each character.",
+  "Strangers see your job title over your head, not your name. Introduce yourself.",
+  "!chars switches characters or makes a new one.",
+  "!docs shows the papers your character holds.",
+  "Mexican characters start with no papers. CBP issues passports at the port office.",
+  "You can't switch characters or change jobs while handcuffed.",
+  "!trade opens a trade with the player you are looking at. Both of you have to stay close.",
+
+  // Progress
+  "Playing a faction's jobs earns that faction's XP. !progress shows levels, licenses and whitelists.",
+  "Levels open the next rank in your faction. F4 > Progress shows the ladder.",
+  "Higher licenses are earned in roleplay. Ask a senior member of your faction when the next test runs.",
+  "Skill points come from your character's total XP. Spend them in F4 > Skills.",
+  "Each character's first skill reset is free. After that it costs cash.",
+  "Skills belong to the character. A new character starts from zero.",
+  "The daily reward needs a few minutes of play before you can claim it. Miss a day and the streak restarts.",
+  "When the Civic Fund fills, the town holds a festival and everyone online earns extra XP for an hour.",
+  "/fund shows the Civic Fund and takes donations.",
+
+  // The port and the line
+  "Every legal crossing goes through the port. Stop at the booth and wait for CBP.",
+  "Have your papers ready before you reach the booth. Hand them over when asked.",
+  "Running the port makes you wanted.",
+  "A frisk or a vehicle search finds what you carry. Plan for that before the port, not at it.",
+  "Goods can be hidden in a vehicle. A deeper search takes longer and finds more.",
+  "Forged papers exist. So do officers who check for them.",
+  "The desert is free, slow and watched from the ground and the air.",
+  "Border Patrol plants ground sensors. Some cartel jobs can sweep for them.",
+  "Trackers can read the tracks you leave behind.",
+  "Sneaking the river or the fence pays a bigger cut than the port. It is also where the patrols are.",
+
+  // Migrants
+  "Migrants who get caught are processed by ICE and sent back south. Caught never means killed.",
+  "A second removal within a week is a crime, not another free try.",
+  "Reaching a safehouse on the US side pays a little cash and opens Citizen jobs.",
+  "Migrants have three ways north: papers at the port, a coyote, or the desert.",
+  "Coyotes set their own price. Agree on it before you walk.",
+  "A coyote never abandons or hurts a client who paid. That is a rule, not a courtesy.",
+
+  // Smuggling and the cartel
+  "No cash for your first load? The supplier fronts one. The cost and a fee come out of your next sale.",
+  "Credit covers one load. Pay it off with a sale before asking again.",
+  "Selling at Cartel Wholesale in Mexico is safe and pays about half. Full price is across the border.",
+  "With no law on duty, lookouts watch the crossings instead. Empty does not mean unwatched.",
+  "Lookouts see less of you when you crouch and more when you run.",
+  "Lookouts spot vehicles from further away than people on foot.",
+  "Lookouts sweep left and right and change posts. Time your crossing.",
+  "Break line of sight and a lookout loses interest. Stay in view and it won't.",
+  "A crossing pays more when more law is on duty. Risk is the price.",
+  "A share of every cartel member's sale goes to the cartel treasury.",
+  "Independent smugglers pay the cartel a cut when their goods cross a plaza it holds.",
+  "A very large cartel treasury loses some to overhead every hour. Spend it on something.",
+  "Growers and cooks buy their gear from the supplier and set up on the Mexico side.",
+  "Sale prices taper after a heavy day of selling. Tomorrow pays in full again.",
+  "/sm opens the smuggling menu. The same actions are under hold C.",
+  "Smuggling is a skill. Timing and a quiet route beat a fast car.",
+
+  // Freight
+  "Civilians can haul freight. Talk to a Freight Dispatcher at a depot to take a load.",
+  "Freight that goes through the port lanes gets a customs stamp. Without the stamp the receiver pays half.",
+  "Longer freight runs pay more than the short hop.",
+  "Freight is the honest way to cross the border. It pays like it.",
+  "Freight pay has an hourly ceiling. It is steady work, not a fortune.",
+  "/cargo shows your current load and where it is going.",
+
+  // Law
+  "Law jobs: !mdt is your terminal. Searches, warrants, BOLOs and custody are all in it.",
+  "/r is your department's radio. /lr reaches every law agency at once.",
+  "/panic sends a priority call to every officer. Save it for when you mean it.",
+  "Quiet shift? /bo lists open Border Ops work: port travellers, desert runs and field checks.",
+  "With cuffs out: left click cuffs, right click escorts, R opens the suspect menu.",
+  "Tickets can be paid or contested in !tickets. Unpaid ones turn into warrants.",
+  "/bail pays your way out of jail. A friend can also pay it at the front desk.",
+  "Wanted? Lie low or hand yourself in. Either works better than a shootout.",
+  "Law can impound a car that is abandoned, in the way or evidence. The owner pays to get it back.",
+  "Zip ties are not handcuffs. Mash jump to struggle free.",
+  "Only police, or whoever cuffed you, can take handcuffs off.",
+
+  // Medical
+  "Downed is not dead. Press G to call EMS.",
+  "A medic can revive you where you fell. Give up and you wake at the hospital under the New Life Rule.",
+  "Head wounds and blasts are severe trauma. Only senior medical staff can bring you back from those.",
+  "A hard fall or a bad leg hit breaks the leg. No sprinting and no jumping until it is treated.",
+  "Bullet wounds can keep bleeding after the fight is over. Get treated.",
+  "Finishing off a downed player is a kill. It needs the same roleplay reason as any other.",
+  "!bills shows what you owe the hospital. Unpaid bills come out of your paycheck.",
+
+  // Vehicles and property
+  "Cars are bought at a dealer and kept in your garage. /garage opens it.",
+  "A car can be sold back to the dealer for part of what you paid.",
+  "Faction vehicles come from the motor pool and belong to the faction, not to you.",
+  "/lock and /unlock work on the vehicle you own.",
+  "Your first two doors are tax free. Every door after that costs you by the hour.",
+  "Miss enough property tax and the extra doors are foreclosed.",
+
+  // Store
+  "Store guns still need the level. Buying one does not skip the climb.",
+  "!loadout picks which of your permanent weapons you spawn with.",
+  "If the gun lineup changes, a permanent gun you own is swapped for its closest match.",
+  "Coins from the daily reward can be spent but not traded.",
+
+  // Rules
+  "Every kill and every raid needs a roleplay reason. No random deathmatch.",
+  "Fear RP: when you are outgunned, comply. Your character wants to live.",
+  "New Life Rule: you forget how you died and stay away from the scene for 5 minutes. A ring shows the area.",
+  "No metagaming. Use only what your character could know.",
+  "Stay in character. OOC chat is for out of character talk only.",
+  "Inside the sewers anyone can be attacked without warning. Go through fast or bring friends.",
+  "Need staff? Type !report and say what happened. Staff will pull you into a sit.",
+  "!mywarnings lists the warnings on your account.",
+  "Disagree with a staff decision? Appeal by ticket on Discord, not in OOC.",
+  "Clips settle arguments. Record when you can."
+];
+
 /* ============================== CONFIG ============================== */
 var CONFIG = {
   // GUESS: placeholder Discord invite and website. Replace with the real ones.
@@ -150,18 +301,8 @@ var CONFIG = {
   // Background screenshots (1920x1080 JPGs, same folder or full URLs). Leave empty for the plain dark grid.
   backgrounds: [ /* "bg1.jpg", "bg2.jpg", "bg3.jpg" */ ],
   slideSeconds: 8,
-  tipSeconds: 7,
-  // GUESS: tips written by Claude from the design doc. Edit freely.
-  tips: [
-    "Your money belongs to you, not your character. Levels, licenses and XP stay with each character.",
-    "Every crossing goes through the port. Have your documents ready for CBP, or find another way across.",
-    "Fear RP matters. If a gun is pointed at you and you are outnumbered, act like your life depends on it.",
-    "Time on duty earns faction XP. Type !xp to see how close you are to the next tier.",
-    "Licenses past tier III are earned in roleplay. Ask a senior member of your faction when the next test runs.",
-    "New Life Rule: after you die you forget the events that led to it. Do not return to the scene for 5 minutes.",
-    "Smuggling is a skill. Hidden compartments, forged papers and good timing beat a fast car.",
-    "Staff are here to help. Use @ in chat to reach an admin."
-  ]
+  tipSeconds: 8,
+  tips: FIELD_NOTES   // edit the FIELD NOTES list above
 };
 /* ==================================================================== */
 
@@ -200,18 +341,76 @@ function DownloadingFile(fileName) {
 function SetStatusChanged(status) {
   inGame = true;
   $("statustext").innerHTML = esc(status);
+  // Workshop downloads don't call SetFilesNeeded: GMod only says "10/13 (2.2 GB total) - Downloading
+  // Workshop content ...". Without this the bar sat at 0% for minutes on a first join (first video).
+  var ws = /^(\d+)\/(\d+)\b/.exec(status);
+  if (ws && +ws[2] > 0) setPct((+ws[1] - 1) / +ws[2] * 100);
   if (/Sending client info/i.test(status)) setPct(100);
   if (/Workshop Complete|Client info sent/i.test(status)) setPct(100);
 }
 
-/* ---- Tips ---- */
-var tipIndex = Math.floor(Math.random() * CONFIG.tips.length);
+/* ---- Field notes: shuffled deck, no repeats until every note has been shown ----
+   The order is a Fisher-Yates shuffle driven by a small seeded generator, so only three numbers
+   (seed, position, pool fingerprint) need saving. They go in localStorage and a cookie, whichever
+   the game's browser keeps, so the next join carries on where this one stopped instead of
+   starting over. If neither sticks, each join still gets a fresh full shuffle. */
+var NOTE_KEY = "fn_field_notes";
+function noteSig(list) {            // changes whenever the list is edited, which starts a fresh deck
+  var h = 5381, s = list.join("|");
+  for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return list.length + "." + h;
+}
+function seededOrder(n, seed) {
+  var x = (seed >>> 0) || 1, order = [], i, j, t;
+  function rnd() { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }
+  for (i = 0; i < n; i++) order.push(i);
+  for (i = n - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = order[i]; order[i] = order[j]; order[j] = t; }
+  return order;
+}
+function newSeed() { return (Math.floor(Math.random() * 4294967295) ^ (new Date().getTime() & 0xffffffff)) >>> 0 || 1; }
+function loadNoteState() {
+  var raw = null, m, p;
+  try { raw = window.localStorage.getItem(NOTE_KEY); } catch (e) {}
+  if (!raw) { try { m = /(?:^|;\s*)fn_field_notes=([^;]+)/.exec(document.cookie || ""); if (m) raw = decodeURIComponent(m[1]); } catch (e) {} }
+  if (!raw) return null;
+  p = String(raw).split(":");
+  if (p.length !== 4) return null;
+  return { sig: p[0], seed: +p[1], pos: +p[2], last: +p[3] };
+}
+function saveNoteState(st) {
+  var raw = st.sig + ":" + st.seed + ":" + st.pos + ":" + st.last;
+  try { window.localStorage.setItem(NOTE_KEY, raw); } catch (e) {}
+  try { document.cookie = NOTE_KEY + "=" + encodeURIComponent(raw) + "; max-age=31536000; path=/"; } catch (e) {}
+}
+var noteState = null, noteOrder = [];
+function dealNotes(last) {          // new shuffle; never opens with the note that was just on screen
+  var n = CONFIG.tips.length, seed = newSeed(), order = seededOrder(n, seed), tries = 0;
+  while (n > 1 && order[0] === last && tries++ < 20) { seed = newSeed(); order = seededOrder(n, seed); }
+  noteState = { sig: noteSig(CONFIG.tips), seed: seed, pos: 0, last: last };
+  noteOrder = order;
+}
+function initNotes() {
+  var n = CONFIG.tips.length, st = loadNoteState();
+  if (st && st.sig === noteSig(CONFIG.tips) && st.seed > 0 && st.pos >= 0 && st.pos < n && st.pos === Math.floor(st.pos)) {
+    noteState = st; noteOrder = seededOrder(n, st.seed);
+  } else {
+    dealNotes(st && st.sig === noteSig(CONFIG.tips) ? st.last : -1);
+  }
+}
+function takeNote() {
+  if (!CONFIG.tips.length) return "";
+  if (!noteState) initNotes();
+  if (noteState.pos >= noteOrder.length) dealNotes(noteState.last);
+  var idx = noteOrder[noteState.pos];
+  noteState.pos++; noteState.last = idx;
+  saveNoteState(noteState);
+  return CONFIG.tips[idx];
+}
 function nextTip() {
   var el = $("tiptext");
   el.style.opacity = 0;
   setTimeout(function () {
-    el.innerHTML = esc(CONFIG.tips[tipIndex % CONFIG.tips.length]);
-    tipIndex++;
+    el.innerHTML = esc(takeNote());
     el.style.opacity = 1;
   }, 450);
 }

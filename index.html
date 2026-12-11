@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Frontier Networks | Mexican Border RP</title>
 <!--
-  Frontier Networks MBRP loading screen v0.3
+  Frontier Networks MBRP loading screen v0.4
   Host this file anywhere that serves HTTPS (GitHub Pages works), then in server.cfg:
       sv_loadingurl "https://YOUR-HOST/index.html"
   Edit the CONFIG block in the <script> at the bottom. No build step, one file.
@@ -341,7 +341,7 @@ var CONFIG = {
   slideSeconds: 12,       // time each picture stays up
   slideFadeSeconds: 2.5,  // crossfade
   slideMotion: true,      // slow pan and zoom on each picture; false = still pictures
-  slideShuffle: true,     // start on a random picture each join
+  slideShuffle: true,     // shuffled order, every picture once before any repeats; false = list order
   tipSeconds: 8,
   tips: FIELD_NOTES   // edit the FIELD NOTES list above
 };
@@ -471,8 +471,36 @@ function slideTransform(el, m) {
   el.style.webkitTransform = t; el.style.transform = t;
 }
 function slideTransition(el, v) { el.style.webkitTransition = v.replace(/transform/g, "-webkit-transform"); el.style.transition = v; }
-function nextReadySlide(from) {
-  for (var k = 1; k <= slides.length; k++) { var i = (from + k) % slides.length; if (slides[i].ready) return i; }
+/* Picture order: a shuffled deck, like the notes. Every picture plays once before any repeats,
+   a new round never opens with the picture that just played, and a new join never opens with
+   the picture the last join opened with (remembered where the browser keeps it). */
+var slideOrder = [], slidePos = 0, BG_KEY = "fn_bg_last";
+function shuffleSlides(avoidFirst) {
+  var n = slides.length, o = [], i, j, t;
+  for (i = 0; i < n; i++) o.push(i);
+  if (CONFIG.slideShuffle !== false) {
+    for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = o[i]; o[i] = o[j]; o[j] = t; }
+    if (n > 1 && o[0] === avoidFirst) { j = 1 + Math.floor(Math.random() * (n - 1)); t = o[0]; o[0] = o[j]; o[j] = t; }
+  }
+  slideOrder = o; slidePos = 0;
+}
+function lastOpener() {
+  var raw = null, m;
+  try { raw = window.localStorage.getItem(BG_KEY); } catch (e) {}
+  if (raw === null || raw === undefined) { try { m = /(?:^|;\s*)fn_bg_last=(\d+)/.exec(document.cookie || ""); if (m) raw = m[1]; } catch (e) {} }
+  return (raw === null || raw === undefined || isNaN(+raw)) ? -1 : +raw;
+}
+function saveOpener(i) {
+  try { window.localStorage.setItem(BG_KEY, String(i)); } catch (e) {}
+  try { document.cookie = BG_KEY + "=" + i + "; max-age=31536000; path=/"; } catch (e) {}
+}
+function nextReadySlide() {       // next loaded picture in deck order; -1 while none is ready
+  for (var k = 0; k < slides.length * 2; k++) {
+    if (slidePos >= slideOrder.length) shuffleSlides(slideIndex);
+    var i = slideOrder[slidePos++];
+    if (slides[i].ready && i !== slideIndex) return i;
+    if (slides[i].ready && slides.length === 1) return i;
+  }
   return -1;
 }
 function showSlide(i) {
@@ -501,9 +529,9 @@ function loadSlide(i, done) {
   img.onerror = function () { if (done) done(); };
   img.src = s.src;
 }
-function loadRest(i, left) {     // one at a time, so the pictures never compete with each other
-  if (left <= 0) return;
-  loadSlide(i % slides.length, function () { setTimeout(function () { loadRest(i + 1, left - 1); }, 400); });
+function loadRest(k) {           // one at a time, in the order they will play, so they never compete
+  if (k >= slideOrder.length) return;
+  loadSlide(slideOrder[k], function () { setTimeout(function () { loadRest(k + 1); }, 400); });
 }
 function buildSlides() {
   var list = CONFIG.backgrounds || [];
@@ -517,13 +545,15 @@ function buildSlides() {
     slides.push({ el: d, src: b.src, caption: b.caption, ready: false, started: false, move: i });
   }
   if (!slides.length) return;
-  var first = CONFIG.slideShuffle === false ? 0 : Math.floor(Math.random() * slides.length);
+  shuffleSlides(lastOpener());
+  var first = slideOrder[0];
+  saveOpener(first);
   loadSlide(first, function () {
-    if (slides[first].ready) { document.body.className = "has-bg"; showSlide(first); }
-    loadRest(first + 1, slides.length - 1);
+    if (slides[first].ready) { document.body.className = "has-bg"; slidePos = 1; showSlide(first); }
+    loadRest(1);
   });
   slideTimer = setInterval(function () {
-    var n = nextReadySlide(slideIndex < 0 ? first : slideIndex);
+    var n = nextReadySlide();
     if (n < 0) return;
     if (slideIndex < 0) document.body.className = "has-bg";
     if (n !== slideIndex) showSlide(n);

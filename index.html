@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Frontier Networks | Mexican Border RP</title>
 <!--
-  Frontier Networks MBRP loading screen v0.2
+  Frontier Networks MBRP loading screen v0.3
   Host this file anywhere that serves HTTPS (GitHub Pages works), then in server.cfg:
       sv_loadingurl "https://YOUR-HOST/index.html"
   Edit the CONFIG block in the <script> at the bottom. No build step, one file.
@@ -30,10 +30,27 @@
 
   /* Background: optional slideshow, dark vignette, faint grid like a survey map */
   #bg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+  #bg { overflow: hidden; }
   .slide { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-size: cover; background-position: center;
-    opacity: 0; -webkit-transition: opacity 2s ease; transition: opacity 2s ease;
-    -webkit-filter: grayscale(35%) brightness(45%); filter: grayscale(35%) brightness(45%); }
+    opacity: 0; -webkit-transition: opacity 2.5s ease; transition: opacity 2.5s ease;
+    -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
   .slide.on { opacity: 1; }
+  /* With pictures behind: darken the left (logo, title, note) and the bottom (progress) so text always reads */
+  #legible { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none;
+    background-image: -webkit-linear-gradient(left, rgba(6,6,7,0.90) 0%, rgba(6,6,7,0.72) 30%, rgba(6,6,7,0.18) 62%, rgba(6,6,7,0) 80%);
+    background-image: linear-gradient(90deg, rgba(6,6,7,0.90) 0%, rgba(6,6,7,0.72) 30%, rgba(6,6,7,0.18) 62%, rgba(6,6,7,0) 80%); }
+  #legible2 { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; display: none;
+    background-image: -webkit-linear-gradient(top, rgba(6,6,7,0) 0%, rgba(6,6,7,0.78) 70%, rgba(6,6,7,0.90) 100%);
+    background-image: linear-gradient(180deg, rgba(6,6,7,0) 0%, rgba(6,6,7,0.78) 70%, rgba(6,6,7,0.90) 100%); }
+  body.has-bg #legible, body.has-bg #legible2 { display: block; }
+  body.has-bg #shade, body.has-bg #ghost, body.has-bg #borderline { display: none; }
+  body.has-bg #grid { opacity: 0.35; }
+  body.has-bg #top { background: rgba(6,6,7,0.55); }
+  /* Scene caption, bottom right above the progress bar */
+  #scene { position: absolute; right: 7%; bottom: 168px; text-align: right; opacity: 0;
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 4px;
+    text-transform: uppercase; color: rgba(255,255,255,0.78); -webkit-transition: opacity 1.2s ease; transition: opacity 1.2s ease; }
+  #scene b { display: inline-block; width: 22px; height: 2px; background: #FDCC26; vertical-align: middle; margin-right: 12px; }
   #grid { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
     background-image:
       linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
@@ -96,11 +113,14 @@
     #logo { width: 150px; height: 92px; }
     #tip { margin-top: 30px; }
     #bottom { bottom: 36px; }
+    #scene { bottom: 140px; font-size: 12px; }
   }
 </style>
 </head>
 <body>
 <div id="bg"></div>
+<div id="legible"></div>
+<div id="legible2"></div>
 <div id="grid"></div>
 <div id="shade"></div>
 <div id="borderline"></div>
@@ -134,6 +154,8 @@
   <div id="subtitle">Frontier Networks<span class="dot">/</span>Semi-serious RP<span class="dot">/</span>Est. 2026</div>
   <div id="tip"><div class="h">Field note</div><div class="t" id="tiptext"></div></div>
 </div>
+
+<div id="scene"><b></b><span id="scenetext"></span></div>
 
 <div id="bottom">
   <div id="status"><span id="statustext">Connecting</span><span class="pct" id="pct">0%</span></div>
@@ -298,9 +320,24 @@ var CONFIG = {
   // GUESS: placeholder Discord invite and website. Replace with the real ones.
   discord: "discord.gg/frontiernetworks",
   website: "",
-  // Background screenshots (1920x1080 JPGs, same folder or full URLs). Leave empty for the plain dark grid.
-  backgrounds: [ /* "bg1.jpg", "bg2.jpg", "bg3.jpg" */ ],
-  slideSeconds: 8,
+  // Background pictures: 1920x1080 JPGs in the bg/ folder (or full URLs), shown as a slow slideshow.
+  // One line per picture. caption is optional (shown bottom right). focus is optional: which part
+  // of the picture to keep in view on narrow screens, as CSS background-position ("70% 50%").
+  // Keep each file under about 250 KB: they load while the player is downloading the server.
+  // Keep the subject right of centre: the left third sits under the logo and the notes.
+  // Leave the list empty for the plain dark grid. SHOTLIST.md says what to capture in game.
+  backgrounds: [
+    { src: "bg/01_the_line.jpg",        caption: "The line" },
+    { src: "bg/02_port_of_entry.jpg",   caption: "Port of entry" },
+    { src: "bg/03_desert_run.jpg",      caption: "Desert run" },
+    { src: "bg/04_river_crossing.jpg",  caption: "River crossing" },
+    { src: "bg/05_nuevo_arroyo.jpg",    caption: "Nuevo Arroyo" },
+    { src: "bg/06_highway_stop.jpg",    caption: "Highway stop" }
+  ],
+  slideSeconds: 12,       // time each picture stays up
+  slideFadeSeconds: 2.5,  // crossfade
+  slideMotion: true,      // slow pan and zoom on each picture; false = still pictures
+  slideShuffle: true,     // start on a random picture each join
   tipSeconds: 8,
   tips: FIELD_NOTES   // edit the FIELD NOTES list above
 };
@@ -415,21 +452,77 @@ function nextTip() {
   }, 450);
 }
 
-/* ---- Background slideshow ---- */
-var slides = [], slideIndex = 0;
+/* ---- Background slideshow ----
+   Light on the join: the first picture is fetched right away, the rest one at a time after it is
+   on screen, and a picture that fails to load is simply skipped. Each picture drifts slowly (pan
+   and zoom) while it is up and crossfades into the next. */
+var slides = [], slideIndex = -1, slideTimer = null;
+// from -> to: [scale, x %, y %]. Kept small so nothing important leaves the frame.
+var SLIDE_MOVES = [
+  [[1.06, 1.5, 0], [1.14, -1.5, -1]], [[1.14, -1.5, 0.5], [1.06, 1.5, -0.5]],
+  [[1.05, 0, 1], [1.13, 0, -1]],      [[1.13, 1, -1], [1.05, -1, 1]]
+];
+function slideTransform(el, m) {
+  var t = "scale(" + m[0] + ") translate(" + m[1] + "%, " + m[2] + "%)";
+  el.style.webkitTransform = t; el.style.transform = t;
+}
+function slideTransition(el, v) { el.style.webkitTransition = v.replace(/transform/g, "-webkit-transform"); el.style.transition = v; }
+function nextReadySlide(from) {
+  for (var k = 1; k <= slides.length; k++) { var i = (from + k) % slides.length; if (slides[i].ready) return i; }
+  return -1;
+}
+function showSlide(i) {
+  var s = slides[i], fade = CONFIG.slideFadeSeconds || 2.5;
+  if (slideIndex >= 0 && slideIndex !== i) slides[slideIndex].el.className = "slide";
+  if (CONFIG.slideMotion !== false) {
+    var mv = SLIDE_MOVES[s.move % SLIDE_MOVES.length];
+    slideTransition(s.el, "none"); slideTransform(s.el, mv[0]);
+    var reflow = s.el.offsetWidth;   // makes the browser take the start position before animating
+    slideTransition(s.el, "opacity " + fade + "s ease, transform " + (CONFIG.slideSeconds + fade * 2 + 1) + "s linear");
+    slideTransform(s.el, mv[1]); s.move++;
+  }
+  s.el.className = "slide on";
+  slideIndex = i;
+  var cap = $("scene"), txt = s.caption || "";
+  cap.style.opacity = 0;
+  setTimeout(function () { $("scenetext").innerHTML = esc(txt); cap.style.opacity = txt ? 1 : 0; }, 900);
+}
+function loadSlide(i, done) {
+  var s = slides[i];
+  if (!s || s.started) { if (done) done(); return; }
+  s.started = true;
+  if (typeof Image === "undefined") { if (done) done(); return; }
+  var img = new Image();
+  img.onload = function () { s.el.style.backgroundImage = "url('" + s.src + "')"; s.ready = true; if (done) done(); };
+  img.onerror = function () { if (done) done(); };
+  img.src = s.src;
+}
+function loadRest(i, left) {     // one at a time, so the pictures never compete with each other
+  if (left <= 0) return;
+  loadSlide(i % slides.length, function () { setTimeout(function () { loadRest(i + 1, left - 1); }, 400); });
+}
 function buildSlides() {
-  for (var i = 0; i < CONFIG.backgrounds.length; i++) {
+  var list = CONFIG.backgrounds || [];
+  for (var i = 0; i < list.length; i++) {
+    var b = (typeof list[i] === "string") ? { src: list[i] } : list[i];
+    if (!b || !b.src) continue;
     var d = document.createElement("div");
     d.className = "slide";
-    d.style.backgroundImage = "url('" + CONFIG.backgrounds[i] + "')";
+    if (b.focus) d.style.backgroundPosition = b.focus;
     $("bg").appendChild(d);
-    slides.push(d);
+    slides.push({ el: d, src: b.src, caption: b.caption, ready: false, started: false, move: i });
   }
-  if (slides.length) slides[0].className = "slide on";
-  if (slides.length > 1) setInterval(function () {
-    slides[slideIndex].className = "slide";
-    slideIndex = (slideIndex + 1) % slides.length;
-    slides[slideIndex].className = "slide on";
+  if (!slides.length) return;
+  var first = CONFIG.slideShuffle === false ? 0 : Math.floor(Math.random() * slides.length);
+  loadSlide(first, function () {
+    if (slides[first].ready) { document.body.className = "has-bg"; showSlide(first); }
+    loadRest(first + 1, slides.length - 1);
+  });
+  slideTimer = setInterval(function () {
+    var n = nextReadySlide(slideIndex < 0 ? first : slideIndex);
+    if (n < 0) return;
+    if (slideIndex < 0) document.body.className = "has-bg";
+    if (n !== slideIndex) showSlide(n);
   }, CONFIG.slideSeconds * 1000);
 }
 

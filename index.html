@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Frontier Networks | Mexican Border RP</title>
 <!--
-  Frontier Networks MBRP loading screen v0.5.1 "The line"
+  Frontier Networks MBRP loading screen v0.5.2 "The line"
   A survey map of the border country. The border is the progress bar: the yellow line fills
   from west to east while the game loads, and the marker on it carries the percentage.
   Host this folder anywhere that serves HTTPS (GitHub Pages works), then in server.cfg:
@@ -414,14 +414,18 @@ var CONFIG = {
 
 var $ = function (id) { return document.getElementById(id); };
 var total = 0, needed = 0, inGame = false, progress = 0, wasDone = false;
+var FINAL_WORD = "Starting the game";   // shown once GMod has sent client info and is loading the world
 
 /* ---- Progress ----
    GMod gives two kinds of progress and never says how many steps a join will have:
    Workshop downloads only as status lines ("10/13 (2.2 GB total) - Downloading ..."), and
    ordinary files as SetFilesTotal / SetFilesNeeded, in either order. So:
-   - Workshop, when there is any, fills 0 to 50%; files then fill 50 to 95%. A join with no
-     Workshop step lets files fill 0 to 95%. Only "Sending client info" / "Client info sent"
-     shows 100%.
+   - Workshop, when there is any, fills 0 to 45%; files then fill 45 to 88%. A join with no
+     Workshop step lets files fill 0 to 88%.
+   - "Sending client info" / "Client info sent" is not the end: GMod still starts Lua and loads
+     the world, and a real join on our server (2026-12-27) spent 22+ seconds after it. GMod sends
+     no "finished" call (the page just closes), so from there the bar creeps from 90% towards
+     99% over time and says "Starting the game". It never shows 100%.
    - A file count is used only once both the total and the number still needed have arrived,
      so a total that comes first can't flash 100% (it did, on every join, up to v0.5).
    - The number on screen never goes down during a join: a step that starts over or a count
@@ -433,23 +437,23 @@ function freshProgress() { return { ws: -1, wsDone: false, neededKnown: false, d
 function count(v) { if (v === null || v === undefined || v === "") return null; v = +v; return (isFinite(v) && v >= 0 && v <= 1e7) ? Math.floor(v) : null; }
 function nowMs() { return new Date().getTime(); }
 function targetPct() {
-  if (prog.done) return 100;
+  if (prog.done) return Math.min(99, 90 + 9.6 * (1 - Math.exp(-(nowMs() - prog.sentAt) / 12000)));
   var f = (total > 0 && prog.neededKnown) ? Math.max(0, Math.min(1, (total - needed) / total)) : -1;
   var w = prog.wsDone ? 1 : prog.ws;
-  if (w >= 0 && f >= 0) return 50 * w + 45 * f;   // Workshop and files: Workshop 0-50, files 50-95, in either order
-  if (w >= 0) return 50 * w;                      // Workshop so far: files still to come
-  return f >= 0 ? 95 * f : 0;                     // files only
+  if (w >= 0 && f >= 0) return 45 * w + 43 * f;   // Workshop and files: Workshop 0-45, files 45-88, in either order
+  if (w >= 0) return 45 * w;                      // Workshop so far: files still to come
+  return f >= 0 ? 88 * f : 0;                     // files only
 }
 function touch() {
   if (!demoing) {
     if (!realJoin) { realJoin = true; stopDemo(); }
     prog.last = nowMs();
-    if (prog.stalled) { prog.stalled = false; $("markword").innerHTML = prog.done ? "Across" : "Loading"; }
+    if (prog.stalled) { prog.stalled = false; $("markword").innerHTML = prog.done ? FINAL_WORD : "Loading"; }
   }
 }
 function updateProgress() {
   var t = targetPct();
-  if (t > prog.shown || (prog.done && prog.shown < 100)) setPct(t);
+  if (Math.floor(t) > prog.shown) setPct(t);
   // file count: never goes backwards for the same total, all files at 100%, cleared when the total is 0
   var el = $("files");
   if (!(total > 0)) { prog.doneFiles = 0; prog.filesTotal = 0; el.innerHTML = "&nbsp;"; return; }
@@ -459,16 +463,17 @@ function updateProgress() {
   el.innerHTML = (prog.neededKnown || prog.done) ? (prog.doneFiles + " of " + total + " files") : "&nbsp;";
 }
 function setPct(p) {
-  p = prog.done ? 100 : Math.max(0, Math.min(99, Math.floor(p)));
+  p = Math.max(0, Math.min(99, Math.floor(p)));
   prog.shown = p; progress = p;
   $("fill").style.width = p + "%";
   $("pct").innerHTML = p + "%";
-  $("markword").innerHTML = prog.done ? "Across" : (prog.stalled ? "Still loading" : "Loading");
-  if ((p >= 100) !== wasDone) { wasDone = p >= 100; setBodyClass(); }
+  $("markword").innerHTML = prog.done ? FINAL_WORD : (prog.stalled ? "Still loading" : "Loading");
+  if (prog.done !== wasDone) { wasDone = prog.done; setBodyClass(); }
   drawProgress();
 }
 function checkStall() {
-  if (prog.done || !prog.last || prog.stalled) return;
+  if (prog.done) { updateProgress(); return; }      // the slow creep while the game starts
+  if (!prog.last || prog.stalled) return;
   if (nowMs() - prog.last > 20000) { prog.stalled = true; $("markword").innerHTML = "Still loading"; }
 }
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -511,7 +516,7 @@ function SetStatusChanged(status) {
   var ws = /^(\d+)\/(\d+)\b/.exec(status);
   if (ws && +ws[2] > 0 && +ws[1] >= 1 && +ws[1] <= +ws[2]) prog.ws = Math.max(prog.ws, (+ws[1] - 1) / +ws[2]);
   if (/Workshop Complete/i.test(status)) { prog.wsDone = true; if (prog.ws < 0) prog.ws = 1; }
-  if (/Sending client info|Client info sent/i.test(status)) prog.done = true;
+  if (/Sending client info|Client info sent/i.test(status) && !prog.done) { prog.done = true; prog.sentAt = nowMs(); }
   updateProgress();
 }
 
@@ -716,7 +721,7 @@ function setBodyClass() {
   if (scr.narrow) c.push("narrow");
   if (scr.rem < 12.5) c.push("small");
   if (bodyBase) c.push(bodyBase);
-  if (progress >= 100) c.push("done");
+  if (prog && prog.done) c.push("done");
   document.body.className = c.join(" ");
 }
 function chooseMotion() {
@@ -983,12 +988,12 @@ if (window.addEventListener) {
 var demoParam = /[?&]demo=(\d+)/.exec(location.search);
 if (demoParam) {
   // ?demo=62 freezes the preview at 62% (used for screenshots)
-  // files only, no Workshop step: 95% of the bar is the file count, so solve for the count
+  // files only, no Workshop step: 88% of the bar is the file count, so solve for the count
   demoStarted = true;
   demoCall(function () {
     GameDetails(demoName(), "", "rp_arroyoseco_v1l", 32, "", "DarkRP", 1, "en");
     var want = Math.min(100, +demoParam[1]);
-    SetFilesTotal(240); SetFilesNeeded(Math.floor(240 * (1 - want / 95)));
+    SetFilesTotal(240); SetFilesNeeded(Math.max(0, Math.floor(240 * (1 - want / 88))));
     if (want >= 100) SetStatusChanged("Sending client info...");
     else DownloadingFile("bp_tahoe.vtf");
   });
